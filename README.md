@@ -6,6 +6,8 @@
 
 Roslyn analyzers and code fixes that catch the **Turkish İ/ı bug** at compile time.
 
+🇹🇷 [Türkçe açıklama](#türkçe)
+
 ```csharp
 CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
 
@@ -95,6 +97,46 @@ samples/Demo                      # runnable "Turkey test"
 - [ ] `TRI004`: `Dictionary<string, T>` / `HashSet<string>` created with `StringComparer.CurrentCultureIgnoreCase`
 - [ ] `TRI005`: `Enum.Parse(..., ignoreCase: true)` on user input
 - [ ] Publish to NuGet.org from a tagged release
+
+## Türkçe
+
+**TurkishI.Analyzers**, meşhur **Türkçe İ/ı hatasını** derleme anında yakalayan Roslyn analyzer ve code fix paketidir.
+
+Uygulama `tr-TR` kültüründe çalıştığında `"INDEX.HTML".ToLower()` ifadesi `"ındex.html"` (noktasız ı) döner. Bu yüzden İngilizce makinede bütün testlerden geçen kod, Türkçe bir sunucuda, Türk kullanıcının tarayıcısında ya da `LANG=tr_TR.UTF-8` olan bir container'da sessizce bozulur. Literatürde buna "Turkey test" deniyor. .NET SDK'da genel globalization kuralları (CA1304/CA1307/CA1309/CA1311) var ama çoğu varsayılan olarak kapalı ve mesajları asıl sorunu anlatmıyor. Bu paket küçük, varsayılan olarak açık ve her uyarı neyin neden bozulduğunu söylüyor.
+
+### Kurallar
+
+- **TRI001**: Kültür belirtilmeden çağrılan `ToUpper()` / `ToLower()`. Düzeltme: `ToUpperInvariant()` / `ToLowerInvariant()`.
+- **TRI002**: `StringComparison` verilmeden çağrılan `StartsWith`, `EndsWith`, `IndexOf`, `LastIndexOf`, `string.Compare`. Düzeltme: `StringComparison.Ordinal` veya `OrdinalIgnoreCase` eklemek.
+- **TRI003**: `a.ToLower() == b.ToLower()` gibi karşılaştırmalar. Düzeltme: `string.Equals(a, b, StringComparison.OrdinalIgnoreCase)`.
+
+Tüm düzeltmeler doküman, proje ve solution genelinde **Fix All** ile uygulanabilir.
+
+### Kurulum
+
+```bash
+dotnet add package TurkishI.Analyzers
+```
+
+Build aldığınızda uyarılar IDE'de ve `dotnet build` çıktısında görünür. Kural seviyelerini `.editorconfig` üzerinden değiştirebilirsiniz (ör. `dotnet_diagnostic.TRI001.severity = error`).
+
+### Yerelde denemek
+
+```bash
+git clone https://github.com/Anilduz/TurkishI.Analyzers
+cd TurkishI.Analyzers
+dotnet test
+dotnet run --project samples/Demo
+```
+
+Demo uygulaması kültürü `tr-TR` yapar ve hatalı/doğru sonuçları yan yana yazdırır.
+
+### Notlar
+
+- Analyzer'lar ham syntax yerine **IOperation** ağacı üzerinde çalışır; `string.Compare` gibi statik çağrılar ve zincirleme ifadeler string eşleştirmeyle değil derleyici tarafından çözülür.
+- TRI002 yalnızca sonunda `StringComparison` alan bir overload gerçekten varsa tetiklenir, yani derlenmeyecek bir düzeltme önermez.
+- Aynı ifadeye TRI003 uygulanıyorsa TRI001 susar; tek ve daha iyi bir öneri alırsınız.
+- Roslyn 4.8'e karşı derlenir: Visual Studio 2022 17.8+, Rider ve .NET 8+ SDK ile çalışır.
 
 ## License
 
